@@ -357,3 +357,26 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .table-pagination .button { padding: 0 8px; }
   .field-row > .field { min-width: 0; }
 }
+
+/* Facturación */
+.invoice-page { padding: 28px; color: var(--ink); }
+.invoice-page h1 { font-size: 26px; font-weight: 700; margin: 0 0 8px; }
+.invoice-page p { font-size: 13px; color: var(--muted); margin: 8px 0 16px; }
+.invoice-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); gap: 16px; align-items: start; }
+.invoice-page article { background: var(--white); border: 1px solid var(--line); border-radius: 8px; padding: 18px; margin-bottom: 16px; }
+.invoice-page h2 { font-size: 16px; font-weight: 700; margin: 0 0 16px; }
+.invoice-page input, .invoice-page select { border: 1px solid var(--line); border-radius: 5px; padding: 8px; background: var(--paper); width: 100%; }
+.invoice-page label { display: block; font-size: 13px; }
+.invoice-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.invoice-page button { cursor: pointer; border: 1px solid var(--line); border-radius: 5px; padding: 8px; background: var(--paper); }
+.invoice-page .invoice-primary { background: var(--pink-dark); width: 100%; margin-top: 14px; }
+.invoice-page button:disabled { opacity: .5; cursor: not-allowed; }
+.invoice-table { overflow-x: auto; }
+.invoice-page table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 16px; }
+.invoice-page th, .invoice-page td { padding: 8px; text-align: left; border-bottom: 1px solid var(--line); }
+.invoice-page td input { width: 65px; }
+.invoice-total { background: var(--soft); padding: 16px; margin-top: 16px; border-radius: 6px; font-size: 13px; }
+.invoice-total strong { display: block; font-size: 23px; margin-top: 6px; }
+.invoice-overlay { position: fixed; inset: 0; background: #0005; display: grid; place-items: center; z-index: 100; padding: 16px; }
+.invoice-overlay article { width: min(100%, 420px); }
+@media(max-width: 850px) { .invoice-grid { grid-template-columns: 1fr; } .invoice-page { padding: 16px; } }

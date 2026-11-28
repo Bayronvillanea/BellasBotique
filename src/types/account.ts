@@ -36,3 +36,6 @@ export type AccountView =
   | 'profile'
   | 'users'
   | 'personal'
+  | 'invoice'
+  | 'purchases'
+  | 'sales'
