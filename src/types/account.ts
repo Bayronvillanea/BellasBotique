@@ -39,3 +39,4 @@ export type AccountView =
   | 'invoice'
   | 'purchases'
   | 'sales'
+  | 'reports'

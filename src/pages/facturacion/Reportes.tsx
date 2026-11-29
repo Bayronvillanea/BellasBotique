@@ -1,5 +1,118 @@
+import { useState } from 'react'
+import type { Invoice } from '../../types/invoice'
+import { loadInvoices } from '../../utils/invoiceStorage'
+import './Reportes.css'
+
+interface ProductReport {
+  code: string
+  name: string
+  quantity: number
+  amount: number
+}
+
+function money(value: number) {
+  return value.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })
+}
+
 function Reportes() {
-  return <section><h1>Reportes</h1></section>
+  const [period, setPeriod] = useState('month')
+  const [data] = useState(() => {
+    try {
+      return { invoices: loadInvoices(), error: '' }
+    } catch {
+      return { invoices: [] as Invoice[], error: 'No se pudieron leer las facturas.' }
+    }
+  })
+  const now = new Date()
+  const invoices = data.invoices.filter(invoice => {
+    const date = new Date(invoice.date)
+    if (period === 'all') return true
+    if (period === 'today') return date.toDateString() === now.toDateString()
+    return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()
+  })
+  const products: ProductReport[] = []
+  for (const invoice of invoices) {
+    for (const item of invoice.items) {
+      const product = products.find(product => product.code === item.code)
+      if (product) {
+        product.quantity += item.quantity
+        product.amount += item.price * item.quantity
+      } else {
+        products.push({ code: item.code, name: item.name, quantity: item.quantity, amount: item.price * item.quantity })
+      }
+    }
+  }
+  products.sort((a, b) => b.quantity - a.quantity)
+  const total = invoices.reduce((sum, invoice) => sum + invoice.total, 0)
+  const units = products.reduce((sum, product) => sum + product.quantity, 0)
+
+  function exportReport() {
+    const rows = [
+      ['Periodo', period === 'today' ? 'Hoy' : period === 'month' ? 'Este mes' : 'Todo el historial'],
+      ['Facturas', invoices.length], ['Total facturado COP', total], ['Unidades', units],
+      ['Codigo', 'Producto', 'Unidades', 'Subtotal COP'],
+      ...products.map(product => [product.code, product.name, product.quantity, product.amount]),
+    ]
+    const csv = rows.map(row => row.map(value => {
+      const cell = String(value)
+      const safe = typeof value === 'string' && /^[=+\-@\t\r\n]/.test(cell) ? "'" + cell : cell
+      return '"' + safe.replaceAll('"', '""') + '"'
+    }).join(';')).join('\r\n')
+    const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'reporte-ventas.csv'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  return (
+    <section className="invoice-page reports-page">
+      <h1>Reportes administrativos</h1>
+      <p>Consulta el rendimiento de las ventas de la boutique.</p>
+      {data.error && <p role="alert">{data.error}</p>}
+      <article className="report-filters">
+        <label>Período
+          <select value={period} onChange={event => setPeriod(event.target.value)}>
+            <option value="today">Hoy</option>
+            <option value="month">Este mes</option>
+            <option value="all">Todo el historial</option>
+          </select>
+        </label>
+        <label>Categoría
+          <select disabled><option>Todas (pendiente de catálogo)</option></select>
+        </label>
+        <button className="invoice-primary" disabled={!!data.error} onClick={exportReport}>Exportar CSV</button>
+      </article>
+      <div className="report-metrics">
+        <article><p>Total facturado (COP)</p><h2>{money(total)}</h2></article>
+        <article><p>Facturas emitidas</p><h2>{invoices.length}</h2></article>
+        <article><p>Unidades vendidas</p><h2>{units}</h2></article>
+      </div>
+      <article>
+        <h2>Productos más vendidos</h2>
+        {products.length === 0 ? <p>No hay ventas en este período.</p> : (
+          <div className="invoice-table">
+            <table>
+              <thead><tr><th>Código</th><th>Producto</th><th>Unidades</th><th>Subtotal (COP)</th></tr></thead>
+              <tbody>
+                {products.map(product => (
+                  <tr key={product.code}>
+                    <td>{product.code}</td><td>{product.name}</td>
+                    <td>{product.quantity}</td><td>{money(product.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </article>
+      <article>
+        <h2>Inventario bajo</h2>
+        <p>Disponible cuando se integre el módulo de inventario. No hay datos de existencias para evaluar.</p>
+      </article>
+    </section>
+  )
 }
 
 export default Reportes

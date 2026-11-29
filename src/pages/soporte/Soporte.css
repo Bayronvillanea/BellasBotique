@@ -1,0 +1,19 @@
+.support-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.support-card { min-width: 0; }
+.support-card h2 { margin-bottom: 12px; }
+.support-card details { padding: 12px 0; border-bottom: 1px solid var(--line, #e4d8d1); }
+.support-card summary { cursor: pointer; font-weight: 600; }
+.support-card form { display: grid; gap: 12px; }
+.support-card textarea { display: block; width: 100%; min-height: 90px; resize: vertical; margin-top: 6px; padding: 10px; border: 1px solid #d9c8c2; border-radius: 8px; font: inherit; }
+.support-card fieldset { border: 0; padding: 0; margin: 0; }
+.support-rating { display: flex; gap: 12px; margin: 10px 0; flex-wrap: wrap; }
+.support-rating label { display: flex; align-items: center; gap: 5px; }
+.support-rating input { width: auto; }
+.support-messages { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: #faf5ef; border-radius: 10px; }
+.support-messages p { margin: 0; padding: 10px; border-radius: 10px; max-width: 85%; }
+.support-bot { background: white; align-self: flex-start; }
+.support-client { background: #efd1d1; align-self: flex-end; }
+.support-chat-input { display: flex; gap: 8px; margin-top: 12px; }
+.support-chat-input input { min-width: 0; flex: 1; }
+.support-chat-input button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 800px) { .support-grid { grid-template-columns: 1fr; } }

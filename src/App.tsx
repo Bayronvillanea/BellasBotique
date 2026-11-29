@@ -1,3 +1,5 @@
+import Soporte from './pages/soporte/Soporte'
+import Reportes from './pages/facturacion/Reportes'
 import HistorialVentas from './pages/facturacion/HistorialVentas'
 import HistorialCompras from './pages/facturacion/HistorialCompras'
 import Factura from './pages/facturacion/Factura'
@@ -121,7 +123,9 @@ function App() {
   }, [currentUser])
 
   function navigate(nextView: AccountView) {
+    if (nextView === 'support' && currentUser?.role !== 'Lector') return
     if (nextView === 'purchases' && currentUser?.role !== 'Lector') return
+    if (nextView === 'reports' && currentUser?.role === 'Lector') return
     if (nextView === 'sales' && currentUser?.role === 'Lector') return
     if (nextView === 'invoice' && currentUser?.role === 'Lector') return
     if (nextView === 'users' && currentUser?.role !== 'Administrador') return
@@ -263,15 +267,17 @@ function App() {
     return <Login message={authMessage} onLogin={login} onRegister={() => { setAuthMessage(''); setView('register') }} onRecover={() => { setAuthMessage(''); setView('recovery') }} />
   }
 
-  const activeView = (view === 'sales' && currentUser.role === 'Lector') || (view === 'purchases' && currentUser.role !== 'Lector') || (view === 'users' && currentUser.role !== 'Administrador') || (view === 'invoice' && currentUser.role === 'Lector') ? 'profile' : view
+  const activeView = (view === 'support' && currentUser.role !== 'Lector') || (view === 'reports' && currentUser.role === 'Lector') || (view === 'sales' && currentUser.role === 'Lector') || (view === 'purchases' && currentUser.role !== 'Lector') || (view === 'users' && currentUser.role !== 'Administrador') || (view === 'invoice' && currentUser.role === 'Lector') ? 'profile' : view
   const initials = `${currentUser.firstName.charAt(0)}${currentUser.lastName.charAt(0)}`
   const navItems: { view: AccountView; label: string; number: string }[] = [
     { view: 'profile', label: 'Mi perfil', number: '01' },
     ...(currentUser.role === 'Administrador' ? [{ view: 'users' as const, label: 'Usuarios', number: '02' }] : []),
     { view: 'personal', label: 'Información personal', number: currentUser.role === 'Administrador' ? '03' : '02' },
     ...(currentUser.role === 'Lector' ? [{ view: 'purchases' as const, label: 'Historial de compras', number: '03' }] : []),
+    ...(currentUser.role === 'Lector' ? [{ view: 'support' as const, label: 'Soporte al cliente', number: '04' }] : []),
     ...(currentUser.role !== 'Lector' ? [{ view: 'invoice' as const, label: 'Facturas digitales', number: '04' }] : []),
     ...(currentUser.role !== 'Lector' ? [{ view: 'sales' as const, label: 'Historial de ventas', number: '05' }] : []),
+    ...(currentUser.role !== 'Lector' ? [{ view: 'reports' as const, label: 'Reportes administrativos', number: '06' }] : []),
   ]
 
   return (
@@ -297,10 +303,12 @@ function App() {
       <section className="workspace-main">
         <header className="workspace-header">
           <button className="menu-toggle" aria-label="Abrir menú" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>{mobileMenuOpen ? '×' : '☰'}</button>
-          <div className="breadcrumbs"><button onClick={() => navigate('profile')}>Mi cuenta</button><span>/</span><span>{activeView === 'sales' ? 'Historial de ventas' : activeView === 'purchases' ? 'Historial de compras' : activeView === 'invoice' ? 'Facturas digitales' : activeView === 'users' ? 'Usuarios' : activeView === 'personal' ? 'Información personal' : 'Mi perfil'}</span></div>
+          <div className="breadcrumbs"><button onClick={() => navigate('profile')}>Mi cuenta</button><span>/</span><span>{activeView === 'support' ? 'Soporte al cliente' : activeView === 'reports' ? 'Reportes administrativos' : activeView === 'sales' ? 'Historial de ventas' : activeView === 'purchases' ? 'Historial de compras' : activeView === 'invoice' ? 'Facturas digitales' : activeView === 'users' ? 'Usuarios' : activeView === 'personal' ? 'Información personal' : 'Mi perfil'}</span></div>
           <div className="header-account"><span className="avatar header-avatar">{initials}</span><span><strong>{currentUser.firstName} {currentUser.lastName}</strong><small>{currentUser.role}</small></span></div>
         </header>
+        {activeView === 'support' && currentUser.role === 'Lector' && <Soporte />}
         {activeView === 'purchases' && currentUser.role === 'Lector' && <HistorialCompras currentUser={currentUser} />}
+        {activeView === 'reports' && currentUser.role !== 'Lector' && <Reportes />}
         {activeView === 'sales' && currentUser.role !== 'Lector' && <HistorialVentas currentUser={currentUser} />}
         {activeView === 'invoice' && <Factura users={account.users} currentUser={currentUser} />}
         {activeView === 'profile' && <Perfil user={currentUser} onNavigate={navigate} />}

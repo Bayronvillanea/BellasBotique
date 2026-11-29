@@ -1,0 +1,11 @@
+.report-filters, .report-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.report-filters { align-items: end; }
+.report-filters select { margin-top: 6px; }
+.report-metrics h2 { font-size: 24px; margin: 0; }
+@media (max-width: 700px) {
+  .report-filters, .report-metrics { grid-template-columns: 1fr; }
+}
