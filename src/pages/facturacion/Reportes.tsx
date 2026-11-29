@@ -46,26 +46,6 @@ function Reportes() {
   const total = invoices.reduce((sum, invoice) => sum + invoice.total, 0)
   const units = products.reduce((sum, product) => sum + product.quantity, 0)
 
-  function exportReport() {
-    const rows = [
-      ['Periodo', period === 'today' ? 'Hoy' : period === 'month' ? 'Este mes' : 'Todo el historial'],
-      ['Facturas', invoices.length], ['Total facturado COP', total], ['Unidades', units],
-      ['Codigo', 'Producto', 'Unidades', 'Subtotal COP'],
-      ...products.map(product => [product.code, product.name, product.quantity, product.amount]),
-    ]
-    const csv = rows.map(row => row.map(value => {
-      const cell = String(value)
-      const safe = typeof value === 'string' && /^[=+\-@\t\r\n]/.test(cell) ? "'" + cell : cell
-      return '"' + safe.replaceAll('"', '""') + '"'
-    }).join(';')).join('\r\n')
-    const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'reporte-ventas.csv'
-    link.click()
-    URL.revokeObjectURL(url)
-  }
-
   return (
     <section className="invoice-page reports-page">
       <h1>Reportes administrativos</h1>
@@ -82,7 +62,9 @@ function Reportes() {
         <label>Categoría
           <select disabled><option>Todas (pendiente de catálogo)</option></select>
         </label>
-        <button className="invoice-primary" disabled={!!data.error} onClick={exportReport}>Exportar CSV</button>
+        <button className="invoice-primary" disabled>
+  Exportar CSV
+</button>
       </article>
       <div className="report-metrics">
         <article><p>Total facturado (COP)</p><h2>{money(total)}</h2></article>
