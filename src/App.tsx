@@ -5,6 +5,12 @@ import HistorialCompras from './pages/facturacion/HistorialCompras'
 import Factura from './pages/facturacion/Factura'
 import { useEffect, useMemo, useState } from 'react'
 import './App.css'
+import Carrito from './pages/carrito/Carrito'
+import Pagos from './pages/pagos/Pagos'
+import Catalogo from './pages/productos/Catalogo'
+import Dashboard from './pages/productos/Dashboard'
+import ProductoDetalle from './pages/productos/ProductoDetalle'
+import RegistrarProducto from './pages/productos/RegistrarProducto'
 import InformacionPersonal from './pages/usuarios/InformacionPersonal'
 import Login from './pages/usuarios/Login'
 import Perfil from './pages/usuarios/Perfil'
@@ -12,6 +18,7 @@ import Recuperacion from './pages/usuarios/Recuperacion'
 import Registro from './pages/usuarios/Registro'
 import Usuarios from './pages/usuarios/Usuarios'
 import type { AccountRole, AccountState, AccountUser, AccountView, NewAccountInput } from './types/account'
+import type { ShopView } from './types/product'
 import {
   ACCOUNT_STORAGE_KEY,
   createAccountId,
@@ -22,6 +29,37 @@ import {
 
 const inactivityLimit = 15 * 60 * 1000
 const storageFailureEvent = 'bellasbotique-storage-failure'
+
+// Vistas de la tienda: se suman a las vistas de cuenta sin modificar AccountView.
+type AppView = AccountView | ShopView | 'support'
+interface NavItem { view: AppView; label: string }
+
+// Personal de la tienda (Administrador y Editor): gestiona productos y ventas.
+// Los demás roles (Lector, incluidas las cuentas nuevas) usan la tienda como clientes.
+const staffRoles: AccountRole[] = ['Administrador', 'Editor']
+const staffViews: AppView[] = ['dashboard', 'product-new', 'sale']
+const shopViewLabels: Record<ShopView, string> = {
+  dashboard: 'Dashboard',
+  catalog: 'Catálogo de productos',
+  'product-detail': 'Detalle del producto',
+  'product-new': 'Registrar producto',
+  sale: 'Nueva venta',
+  cart: 'Carrito',
+  payment: 'Método de pago',
+}
+const accountViewLabels: Partial<Record<AppView, string>> = {
+  users: 'Usuarios',
+  personal: 'Información personal',
+  purchases: 'Historial de compras',
+  support: 'Soporte al cliente',
+  invoice: 'Facturas digitales',
+  sales: 'Historial de ventas',
+  reports: 'Reportes administrativos',
+}
+
+function isShopView(view: AppView): view is ShopView {
+  return view in shopViewLabels
+}
 
 function App() {
   const [boot] = useState(() => {
@@ -37,7 +75,8 @@ function App() {
   const [account, setAccount] = useState<AccountState>(boot.state)
   const [storageError, setStorageError] = useState(boot.error)
   const [activeUserId, setActiveUserId] = useState<string | null>(boot.state.sessionUserId)
-  const [view, setView] = useState<AccountView>(boot.state.sessionUserId ? 'profile' : 'login')
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null)
+  const [view, setView] = useState<AppView>(boot.state.sessionUserId ? 'profile' : 'login')
   const [authMessage, setAuthMessage] = useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
@@ -45,6 +84,7 @@ function App() {
     () => account.users.find((user) => user.id === activeUserId && user.status === 'Activo') ?? null,
     [account.users, activeUserId],
   )
+  const isStaff = currentUser ? staffRoles.includes(currentUser.role) : false
 
   useEffect(() => {
     if (storageError) return
@@ -122,14 +162,16 @@ function App() {
     }
   }, [currentUser])
 
-  function navigate(nextView: AccountView) {
+  function navigate(nextView: AppView, productId?: string) {
     if (nextView === 'support' && currentUser?.role !== 'Lector') return
     if (nextView === 'purchases' && currentUser?.role !== 'Lector') return
     if (nextView === 'reports' && currentUser?.role === 'Lector') return
     if (nextView === 'sales' && currentUser?.role === 'Lector') return
     if (nextView === 'invoice' && currentUser?.role === 'Lector') return
     if (nextView === 'users' && currentUser?.role !== 'Administrador') return
+    if (staffViews.includes(nextView) && !isStaff) return
     setMobileMenuOpen(false)
+    setSelectedProductId(productId ?? null)
     setView(nextView)
   }
 
@@ -267,18 +309,57 @@ function App() {
     return <Login message={authMessage} onLogin={login} onRegister={() => { setAuthMessage(''); setView('register') }} onRecover={() => { setAuthMessage(''); setView('recovery') }} />
   }
 
-  const activeView = (view === 'support' && currentUser.role !== 'Lector') || (view === 'reports' && currentUser.role === 'Lector') || (view === 'sales' && currentUser.role === 'Lector') || (view === 'purchases' && currentUser.role !== 'Lector') || (view === 'users' && currentUser.role !== 'Administrador') || (view === 'invoice' && currentUser.role === 'Lector') ? 'profile' : view
+  const isClient = currentUser.role === 'Lector'
+  const blockedView =
+    (view === 'support' && !isClient) ||
+    (view === 'purchases' && !isClient) ||
+    (view === 'reports' && isClient) ||
+    (view === 'sales' && isClient) ||
+    (view === 'invoice' && isClient) ||
+    (view === 'users' && currentUser.role !== 'Administrador') ||
+    (staffViews.includes(view) && !isStaff)
+  const activeView: AppView = blockedView ? 'profile' : view
   const initials = `${currentUser.firstName.charAt(0)}${currentUser.lastName.charAt(0)}`
-  const navItems: { view: AccountView; label: string; number: string }[] = [
-    { view: 'profile', label: 'Mi perfil', number: '01' },
-    ...(currentUser.role === 'Administrador' ? [{ view: 'users' as const, label: 'Usuarios', number: '02' }] : []),
-    { view: 'personal', label: 'Información personal', number: currentUser.role === 'Administrador' ? '03' : '02' },
-    ...(currentUser.role === 'Lector' ? [{ view: 'purchases' as const, label: 'Historial de compras', number: '03' }] : []),
-    ...(currentUser.role === 'Lector' ? [{ view: 'support' as const, label: 'Soporte al cliente', number: '04' }] : []),
-    ...(currentUser.role !== 'Lector' ? [{ view: 'invoice' as const, label: 'Facturas digitales', number: '04' }] : []),
-    ...(currentUser.role !== 'Lector' ? [{ view: 'sales' as const, label: 'Historial de ventas', number: '05' }] : []),
-    ...(currentUser.role !== 'Lector' ? [{ view: 'reports' as const, label: 'Reportes administrativos', number: '06' }] : []),
+  const accountItems: NavItem[] = [
+    { view: 'profile', label: 'Mi perfil' },
+    ...(currentUser.role === 'Administrador' ? [{ view: 'users' as const, label: 'Usuarios' }] : []),
+    { view: 'personal', label: 'Información personal' },
+    ...(isClient
+      ? [
+          { view: 'purchases' as const, label: 'Historial de compras' },
+          { view: 'support' as const, label: 'Soporte al cliente' },
+        ]
+      : [
+          { view: 'invoice' as const, label: 'Facturas digitales' },
+          { view: 'sales' as const, label: 'Historial de ventas' },
+          { view: 'reports' as const, label: 'Reportes administrativos' },
+        ]),
   ]
+  const shopItems: NavItem[] = isStaff
+    ? [
+        { view: 'dashboard', label: shopViewLabels.dashboard },
+        { view: 'catalog', label: shopViewLabels.catalog },
+        { view: 'product-new', label: shopViewLabels['product-new'] },
+        { view: 'sale', label: shopViewLabels.sale },
+      ]
+    : [
+        { view: 'catalog', label: shopViewLabels.catalog },
+        { view: 'cart', label: shopViewLabels.cart },
+      ]
+  const navSections = [
+    { label: 'Mi cuenta', items: accountItems },
+    { label: isStaff ? 'Gestión de tienda' : 'Tienda', items: shopItems },
+  ]
+  // Detalle y pago son pantallas "hijas": resaltan y cuelgan de su pantalla padre en el menú y las migas de pan.
+  const cartView: ShopView = isStaff ? 'sale' : 'cart'
+  const highlightedView: AppView = activeView === 'product-detail' ? 'catalog' : activeView === 'payment' ? cartView : activeView
+  const breadcrumbParent: ShopView | null = activeView === 'product-detail' ? 'catalog' : activeView === 'payment' ? cartView : null
+  const breadcrumbRoot = isShopView(activeView)
+    ? { label: navSections[1].label, view: (isStaff ? 'dashboard' : 'catalog') as AppView }
+    : { label: 'Mi cuenta', view: 'profile' as AppView }
+  const breadcrumbCurrent = isShopView(activeView)
+    ? shopViewLabels[activeView]
+    : accountViewLabels[activeView] ?? 'Mi perfil'
 
   return (
     <main className="workspace">
@@ -286,14 +367,21 @@ function App() {
       <aside className={`workspace-sidebar ${mobileMenuOpen ? 'sidebar-open' : ''}`}>
         <button className="brand sidebar-brand" onClick={() => navigate('profile')}>BellasBotique</button>
         <div className="store-label"><span>Panel de la boutique</span><strong>Equipo de tienda</strong></div>
-        <div className="sidebar-section-label">Mi cuenta</div>
-        <nav className="sidebar-nav" aria-label="Navegación de la cuenta">
-          {navItems.map((item) => (
-            <button key={item.view} className={`nav-item ${view === item.view ? 'nav-item-active' : ''}`} onClick={() => navigate(item.view)}>
-              <span>{item.number}</span>{item.label}
-            </button>
-          ))}
-        </nav>
+        {navSections.map((section, sectionIndex) => {
+          const firstNumber = navSections.slice(0, sectionIndex).reduce((total, previous) => total + previous.items.length, 0)
+          return (
+            <div key={section.label}>
+              <div className={`sidebar-section-label ${sectionIndex > 0 ? 'sidebar-section-label-spaced' : ''}`}>{section.label}</div>
+              <nav className="sidebar-nav" aria-label={`Navegación: ${section.label}`}>
+                {section.items.map((item, itemIndex) => (
+                  <button key={item.view} className={`nav-item ${item.view === highlightedView ? 'nav-item-active' : ''}`} onClick={() => navigate(item.view)}>
+                    <span>{String(firstNumber + itemIndex + 1).padStart(2, '0')}</span>{item.label}
+                  </button>
+                ))}
+              </nav>
+            </div>
+          )
+        })}
         <div className="sidebar-bottom">
           <div className="session-notice"><strong>Tu sesión está protegida</strong><span>Cierre automático tras 15 min de inactividad.</span></div>
           <button className="logout-button" onClick={logout}>← <span>Cerrar sesión</span></button>
@@ -303,16 +391,22 @@ function App() {
       <section className="workspace-main">
         <header className="workspace-header">
           <button className="menu-toggle" aria-label="Abrir menú" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>{mobileMenuOpen ? '×' : '☰'}</button>
-          <div className="breadcrumbs"><button onClick={() => navigate('profile')}>Mi cuenta</button><span>/</span><span>{activeView === 'support' ? 'Soporte al cliente' : activeView === 'reports' ? 'Reportes administrativos' : activeView === 'sales' ? 'Historial de ventas' : activeView === 'purchases' ? 'Historial de compras' : activeView === 'invoice' ? 'Facturas digitales' : activeView === 'users' ? 'Usuarios' : activeView === 'personal' ? 'Información personal' : 'Mi perfil'}</span></div>
+          <div className="breadcrumbs"><button onClick={() => navigate(breadcrumbRoot.view)}>{breadcrumbRoot.label}</button><span>/</span>{breadcrumbParent && <><button onClick={() => navigate(breadcrumbParent)}>{shopViewLabels[breadcrumbParent]}</button><span>/</span></>}<span>{breadcrumbCurrent}</span></div>
           <div className="header-account"><span className="avatar header-avatar">{initials}</span><span><strong>{currentUser.firstName} {currentUser.lastName}</strong><small>{currentUser.role}</small></span></div>
         </header>
-        {activeView === 'support' && currentUser.role === 'Lector' && <Soporte />}
-        {activeView === 'purchases' && currentUser.role === 'Lector' && <HistorialCompras currentUser={currentUser} />}
-        {activeView === 'reports' && currentUser.role !== 'Lector' && <Reportes />}
-        {activeView === 'sales' && currentUser.role !== 'Lector' && <HistorialVentas currentUser={currentUser} />}
+        {activeView === 'support' && isClient && <Soporte />}
+        {activeView === 'purchases' && isClient && <HistorialCompras currentUser={currentUser} />}
+        {activeView === 'reports' && !isClient && <Reportes />}
+        {activeView === 'sales' && !isClient && <HistorialVentas currentUser={currentUser} />}
         {activeView === 'invoice' && <Factura users={account.users} currentUser={currentUser} />}
         {activeView === 'profile' && <Perfil user={currentUser} onNavigate={navigate} />}
         {activeView === 'users' && currentUser.role === 'Administrador' && <Usuarios users={account.users} currentUserId={currentUser.id} onCreate={createUser} onUpdate={updateUser} onDelete={deleteUser} />}
+        {activeView === 'dashboard' && <Dashboard onNavigate={navigate} />}
+        {activeView === 'catalog' && <Catalogo canManage={isStaff} onNavigate={navigate} />}
+        {activeView === 'product-detail' && <ProductoDetalle productId={selectedProductId} canManage={isStaff} onNavigate={navigate} />}
+        {(activeView === 'sale' || activeView === 'cart') && <Carrito canManage={isStaff} onNavigate={navigate} />}
+        {activeView === 'payment' && <Pagos canManage={isStaff} onNavigate={navigate} />}
+        {activeView === 'product-new' && <RegistrarProducto key={selectedProductId ?? 'new'} productId={selectedProductId} onNavigate={navigate} />}
         {activeView === 'personal' && <InformacionPersonal user={currentUser} onSave={updatePersonal} onPasswordChange={changePassword} onCancel={() => navigate('profile')} />}
       </section>
     </main>

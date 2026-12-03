@@ -1,0 +1,91 @@
+/* Registrar / editar producto (base común en ShopPage.css). Todas las reglas llevan el prefijo reg-. */
+
+.shop-register .reg-required-note { margin: 8px 0 0; color: #857b74; font-size: 12px; white-space: nowrap; }
+.shop-register .page-heading { gap: 24px; }
+
+.reg-form { display: flex; flex-direction: column; gap: 24px; }
+
+/* Distribución principal: datos generales + columna de imagen y estado */
+.reg-grid { display: grid; grid-template-columns: minmax(0, 712fr) minmax(0, 376fr); gap: 24px; align-items: stretch; }
+.reg-side { display: flex; min-width: 0; flex-direction: column; gap: 24px; }
+
+.reg-card { min-width: 0; padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
+.reg-card h2 { margin: 0 0 24px; font-size: 18px; font-weight: 600; line-height: 1.3; }
+.reg-card .reg-subtitle { margin: -14px 0 18px; color: #857b74; font-size: 13px; line-height: 1.4; }
+
+/* Campos */
+.reg-fields { display: grid; gap: 20px 24px; }
+.reg-row { display: grid; gap: 24px; }
+.reg-row-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.reg-row-name { grid-template-columns: minmax(0, 400fr) minmax(0, 240fr); }
+.reg-field { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
+.reg-field > label { color: #857b74; font-size: 12px; line-height: 1.3; }
+.reg-field input, .reg-field select, .reg-field textarea, .reg-cell input { width: 100%; height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background-color: var(--white); font: inherit; font-size: 13px; }
+.reg-field textarea { height: 88px; padding: 14px 16px; resize: vertical; line-height: 1.5; }
+.reg-field input::placeholder, .reg-field textarea::placeholder, .reg-cell input::placeholder { color: var(--muted); }
+.reg-field select { padding-right: 40px; appearance: none; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23827974' stroke-width='1.5'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; }
+.reg-field input:focus-visible, .reg-field select:focus-visible, .reg-field textarea:focus-visible, .reg-cell input:focus-visible { border-color: var(--pink-dark); outline: 3px solid rgb(215 162 154 / 30%); outline-offset: 0; }
+.reg-field [aria-invalid="true"], .reg-cell [aria-invalid="true"] { border-color: #c7685c; }
+.reg-hint { margin: 0; color: #857b74; font-size: 11px; line-height: 1.4; }
+.reg-error { margin: 0; color: #8e3d35; font-size: 12px; line-height: 1.4; }
+
+.reg-money { position: relative; }
+.reg-money > span { position: absolute; top: 50%; left: 16px; color: var(--muted); font-size: 13px; transform: translateY(-50%); pointer-events: none; }
+.reg-money input { padding-left: 34px; }
+
+/* Imagen */
+.reg-dropzone { display: flex; min-height: 244px; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; border: 1px dashed #d9cfc6; border-radius: 6px; background: #f1ece4; text-align: center; transition: border-color .15s, background .15s; }
+.reg-dropzone-active { border-color: var(--pink-dark); background: #f6e9e5; }
+.reg-dropzone-title { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.3; }
+.reg-dropzone-text { margin: 0; color: #6f6661; font-size: 12px; line-height: 1.4; }
+.reg-dropzone .button { min-width: 212px; min-height: 44px; border-color: var(--line); font-size: 13px; }
+.reg-dropzone-note { margin: 0; color: #857b74; font-size: 11px; line-height: 1.5; }
+.reg-preview { width: 100%; height: 150px; object-fit: contain; border-radius: 6px; background: var(--white); }
+.reg-preview-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
+.reg-preview-actions .button { min-width: 0; min-height: 40px; }
+.reg-file-input { display: none; }
+
+/* Variantes e inventario */
+.reg-table { --reg-cols: minmax(0, 440fr) minmax(0, 336fr) minmax(0, 272fr); display: flex; flex-direction: column; gap: 8px; }
+.reg-table-removable { --reg-cols: minmax(0, 440fr) minmax(0, 336fr) minmax(0, 272fr) 64px; }
+.reg-table-head, .reg-table-row { display: grid; grid-template-columns: var(--reg-cols); gap: 8px; align-items: center; }
+.reg-table-head { min-height: 36px; border-radius: 6px; color: #6f6661; background: #f3efe8; font-size: 12px; font-weight: 600; }
+.reg-table-head span { padding: 0 16px; }
+.reg-table-row { row-gap: 6px; }
+.reg-cell { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.reg-cell-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.reg-remove { justify-self: center; font-size: 12px; }
+.reg-row-error { grid-column: 1 / -1; }
+.reg-variant-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 24px; }
+.reg-variant-footer .button { min-width: 190px; min-height: 44px; font-size: 13px; }
+.reg-total { margin: 0; font-size: 13px; font-weight: 600; }
+.reg-variants .reg-hint { margin-top: 20px; font-size: 12px; }
+
+/* Barra inferior */
+.reg-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 20px; border-top: 1px solid var(--line); }
+.reg-footer p { margin: 0; color: #857b74; font-size: 12px; }
+.reg-footer-actions { display: flex; gap: 12px; }
+.reg-footer .button { min-height: 44px; font-size: 13px; }
+.reg-footer .reg-cancel { min-width: 140px; }
+.reg-footer .reg-save { min-width: 192px; }
+
+@media (max-width: 1000px) {
+  .reg-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 700px) {
+  .shop-register .reg-required-note { margin-top: 0; }
+  .reg-card { padding: 18px 16px; }
+  .reg-row-name, .reg-row-2 { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+
+  .reg-table-head { display: none; }
+  .reg-table-row, .reg-table-removable .reg-table-row { grid-template-columns: minmax(0, 1fr); padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .reg-cell-label { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; color: #857b74; font-size: 12px; white-space: normal; }
+  .reg-remove { justify-self: end; }
+  .reg-variant-footer { align-items: stretch; flex-direction: column; }
+  .reg-variant-footer .button { width: 100%; }
+
+  .reg-footer { align-items: stretch; flex-direction: column; }
+  .reg-footer-actions { flex-direction: column-reverse; }
+  .reg-footer .button { width: 100%; }
+}

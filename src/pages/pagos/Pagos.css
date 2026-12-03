@@ -1,0 +1,113 @@
+/* Método de pago (base común en ShopPage.css). Todas las reglas llevan el prefijo pag-. */
+
+.shop-payment .page-heading { gap: 24px; }
+.shop-payment .pag-badge { flex: none; padding: 8px 12px; border-radius: 6px; color: var(--red-brown); background: #ebdcd6; font-size: 12px; white-space: nowrap; }
+
+.pag-card { min-width: 0; padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
+.pag-card h2 { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.3; }
+.pag-sub { margin: 10px 0 0; color: #857b74; font-size: 13px; line-height: 1.5; }
+
+/* Pasos */
+.pag-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 24px; padding: 16px 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); list-style: none; }
+.pag-step { display: flex; align-items: center; gap: 12px; padding-right: 16px; }
+.pag-step strong { display: block; font-size: 13px; font-weight: 600; }
+.pag-step small { display: block; margin-top: 3px; font-size: 11px; }
+.pag-step-mark { display: flex; flex: none; width: 32px; height: 32px; align-items: center; justify-content: center; border-radius: 50%; font-size: 13px; font-weight: 600; background: #f3efe8; }
+.pag-step-done .pag-step-mark { color: #355a42; background: #e8eee8; }
+.pag-step-done small { color: #355a42; }
+.pag-step-current .pag-step-mark { color: var(--red-brown); background: #ebdcd6; }
+.pag-step-current small { color: var(--red-brown); }
+.pag-step-pending small { color: #857b74; }
+.pag-step-arrow { margin-left: auto; color: #6f6661; }
+
+.pag-grid { display: grid; grid-template-columns: minmax(0, 664fr) minmax(0, 424fr); gap: 24px; align-items: start; }
+
+/* Métodos */
+.pag-methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 24px 0 0; padding: 0; border: 0; }
+.pag-method { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 10px; row-gap: 14px; min-height: 116px; padding: 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--white); cursor: pointer; align-content: start; }
+.pag-method input { position: absolute; opacity: 0; }
+.pag-method strong { font-size: 14px; font-weight: 600; align-self: center; }
+.pag-method small { grid-column: 1 / -1; color: #857b74; font-size: 12px; line-height: 1.6; white-space: pre-line; }
+.pag-radio { width: 18px; height: 18px; border: 1.5px solid #c9bfb6; border-radius: 50%; background: var(--white); align-self: center; }
+.pag-method-active { border: 2px solid var(--red-brown); padding: 15px; background: #ebdcd6; }
+.pag-method-active .pag-radio { border-color: var(--red-brown); box-shadow: inset 0 0 0 3.5px #ebdcd6, inset 0 0 0 9px var(--red-brown); }
+.pag-method:has(input:focus-visible) { outline: 3px solid rgb(215 162 154 / 45%); outline-offset: 2px; }
+
+.pag-detail { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
+.pag-detail h3 { margin: 0; font-size: 18px; font-weight: 600; }
+.pag-cash { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 18px; }
+.pag-cash label, .pag-label, .pag-reference { display: flex; flex-direction: column; gap: 8px; color: #857b74; font-size: 12px; }
+.pag-money { position: relative; display: block; }
+.pag-money > span { position: absolute; top: 50%; left: 14px; color: var(--ink); font-size: 20px; transform: translateY(-50%); }
+.pag-money input, .pag-reference input { width: 100%; height: 52px; padding: 0 14px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background: var(--white); font: inherit; font-size: 20px; }
+.pag-money input { padding-left: 36px; }
+.pag-reference { margin-top: 18px; }
+.pag-reference input { height: 44px; font-size: 13px; }
+.pag-money input:focus-visible, .pag-reference input:focus-visible { border-color: var(--red-brown); outline: 3px solid rgb(215 162 154 / 30%); outline-offset: 0; }
+.pag-money input[aria-invalid="true"] { border-color: #c7685c; }
+.pag-change { display: flex; height: 52px; align-items: center; padding: 0 14px; border-radius: 6px; color: #355a42; background: #e8eee8; font-size: 20px; }
+.pag-calc { margin: 14px 0 0; color: #6f6661; font-size: 12px; }
+.pag-result { display: flex; gap: 24px; margin: 18px 0 0; padding: 0; border: 0; font-size: 13px; }
+.pag-result legend { margin-bottom: 10px; padding: 0; color: #857b74; font-size: 12px; }
+.pag-result label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.pag-status { display: flex; align-items: center; gap: 10px; margin: 20px 0 0; padding: 14px 16px; border-radius: 6px; color: #6f6661; background: #f3efe8; font-size: 13px; }
+.pag-status > span { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #6f6661; }
+.pag-status-error { color: #8e3d35; background: #fbefed; }
+.pag-status-error > span { background: #8e3d35; }
+
+/* Confirmación */
+.pag-confirmation { display: flex; flex-direction: column; align-items: center; padding: 40px 24px; text-align: center; }
+.pag-check { display: flex; width: 56px; height: 56px; align-items: center; justify-content: center; margin-bottom: 16px; border-radius: 50%; color: #355a42; background: #e8eee8; font-size: 26px; }
+.pag-confirmation h2 { font-size: 22px; }
+.pag-facts { width: 100%; max-width: 360px; margin: 24px 0 0; padding-top: 8px; border-top: 1px solid var(--line); text-align: left; }
+.pag-facts div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; font-size: 13px; }
+.pag-facts dt { color: #857b74; }
+.pag-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.pag-confirm-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 24px; }
+.pag-confirm-actions .button { min-height: 44px; min-width: 168px; font-size: 13px; }
+
+/* Resumen */
+.pag-summary-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pag-chip { padding: 6px 12px; border-radius: 6px; color: #6f6661; background: #f3efe8; font-size: 11px; }
+.pag-lines { margin: 18px 0 0; padding: 18px 0 0; border-top: 1px solid var(--line); list-style: none; }
+.pag-lines li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 16px; align-items: start; padding-bottom: 18px; }
+.pag-thumb { display: block; width: 64px; height: 64px; border-radius: 6px; object-fit: cover; background: var(--soft); }
+.pag-lines div { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.pag-lines strong { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.pag-lines small, .pag-lines span { color: #857b74; font-size: 11px; }
+.pag-lines span { margin-top: 4px; font-size: 12px; }
+.pag-lines b { align-self: end; font-size: 13px; font-weight: 600; }
+.pag-totals { margin: 0; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.pag-totals div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 13px; }
+.pag-totals dt { color: #857b74; }
+.pag-totals dd { margin: 0; }
+.pag-total-box { display: flex; flex-direction: column; gap: 6px; margin-top: 20px; padding: 16px; border-radius: 6px; background: #ebdcd6; }
+.pag-total-box span { font-size: 13px; }
+.pag-total-box strong { font-family: Manrope, sans-serif; font-size: 36px; font-weight: 600; line-height: 1.15; }
+.pag-note { margin: 18px 0 0; color: #857b74; font-size: 11px; line-height: 1.6; }
+.pag-note + .pag-note { margin-top: 12px; }
+
+/* Barra de confirmación */
+.pag-bar { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 24px; padding: 20px 24px; }
+.pag-bar h2 { font-size: 15px; }
+.pag-bar p { margin: 8px 0 0; color: #857b74; font-size: 12px; }
+.pag-bar-actions { display: flex; gap: 16px; }
+.pag-bar-actions .button { min-height: 44px; min-width: 220px; font-size: 13px; }
+.pag-bar-actions .button-primary { min-width: 220px; }
+
+.pag-footer { display: flex; justify-content: space-between; gap: 16px; margin: 24px 0 0; color: #857b74; font-size: 12px; }
+
+@media (max-width: 1000px) {
+  .pag-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 700px) {
+  .pag-card { padding: 18px 16px; }
+  .pag-steps { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; }
+  .pag-step-arrow { display: none; }
+  .pag-methods, .pag-cash { grid-template-columns: minmax(0, 1fr); }
+  .pag-bar { align-items: stretch; flex-direction: column; }
+  .pag-bar-actions { flex-direction: column-reverse; }
+  .pag-bar-actions .button { width: 100%; }
+  .pag-footer { flex-direction: column; gap: 6px; }
+}
