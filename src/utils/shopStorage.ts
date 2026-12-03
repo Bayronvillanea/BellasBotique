@@ -104,9 +104,20 @@ function writeList(key: string, list: unknown[], label: string): string | null {
   }
 }
 
-/** Lee los productos guardados. Si no hay datos devuelve una lista vacía (sin productos de ejemplo). */
+// Productos de demostración para un navegador sin catálogo guardado.
+const demoProducts: Product[] = [
+  { id: 'demo-1', code: 'BB-001', name: 'Blusa de lino', description: 'Blusa casual de lino.', price: 12900, stock: 12, category: 'Ropa', supplier: 'BellasBotique', sizes: ['M'], colors: ['Beige'], image: '', status: 'Activo', createdAt: '2026-12-03', updatedAt: '2026-12-03' },
+  { id: 'demo-2', code: 'BB-002', name: 'Vestido midi floral', description: 'Vestido floral de corte midi.', price: 24900, stock: 8, category: 'Ropa', supplier: 'BellasBotique', sizes: ['M'], colors: ['Rosa'], image: '', status: 'Activo', createdAt: '2026-12-03', updatedAt: '2026-12-03' },
+  { id: 'demo-3', code: 'BB-003', name: 'Bolso de mano', description: 'Bolso casual para uso diario.', price: 15900, stock: 3, category: 'Accesorios', supplier: 'BellasBotique', sizes: [], colors: ['Negro'], image: '', status: 'Activo', createdAt: '2026-12-03', updatedAt: '2026-12-03' },
+]
+
 export function loadProducts(): StorageReadResult<Product[]> {
-  return readList(PRODUCTS_STORAGE_KEY, isProduct, 'productos')
+  const result = readList(PRODUCTS_STORAGE_KEY, isProduct, 'productos')
+  if (!result.error && result.data.length === 0) {
+    const error = saveProducts(demoProducts)
+    return { data: error ? [] : demoProducts, error }
+  }
+  return result
 }
 
 /** Guarda la lista completa de productos. Devuelve un mensaje de error o null si todo salió bien. */

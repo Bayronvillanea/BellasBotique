@@ -1,3 +1,5 @@
+import { useProducts } from '../../hooks/useProducts'
+import { formatPrice as money } from '../../types/product'
 import { useState } from 'react'
 import type { AccountUser } from '../../types/account'
 import type { Invoice, InvoiceItem } from '../../types/invoice'
@@ -8,21 +10,12 @@ interface FacturaProps {
   currentUser: AccountUser
 }
 
-// Catálogo temporal: reemplazar por los productos del módulo de inventario.
-const products = [
-  { code: 'BB-001', name: 'Blusa de lino', price: 89900 },
-  { code: 'BB-002', name: 'Vestido midi floral', price: 159900 },
-]
 
-function money(value: number) {
-  return value.toLocaleString('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    maximumFractionDigits: 0,
-  })
-}
+
 
 function Factura({ users, currentUser }: FacturaProps) {
+  const [catalog] = useProducts()
+  const products = catalog.data.filter(product => product.status === 'Activo' && product.stock > 0)
   const [clientId, setClientId] = useState('')
   const [query, setQuery] = useState('')
   const [items, setItems] = useState<InvoiceItem[]>([])
@@ -48,12 +41,12 @@ function Factura({ users, currentUser }: FacturaProps) {
     setItems(previousItems => {
       const existingProduct = previousItems.find(item => item.code === code)
       if (!existingProduct) {
-        return [...previousItems, { ...product, quantity: 1 }]
+        return [...previousItems, { code: product.code, name: product.name, price: product.price, category: product.category, quantity: 1 }]
       }
 
       return previousItems.map(item => {
         if (item.code === code) {
-          return { ...item, quantity: Math.min(999, item.quantity + 1) }
+          return { ...item, quantity: Math.min(product.stock, item.quantity + 1) }
         }
         return item
       })
@@ -64,7 +57,8 @@ function Factura({ users, currentUser }: FacturaProps) {
   function changeQuantity(code: string, value: string) {
     let quantity = Math.floor(Number(value) || 1)
     if (quantity < 1) quantity = 1
-    if (quantity > 999) quantity = 999
+    const product = products.find(product => product.code === code)
+    if (product && quantity > product.stock) quantity = product.stock
 
     setItems(previousItems => previousItems.map(item => {
       if (item.code === code) {
@@ -144,6 +138,8 @@ function Factura({ users, currentUser }: FacturaProps) {
 
           <article>
             <h2>Productos de la compra</h2>
+            {catalog.error && <p role="alert">{catalog.error}</p>}
+            {!catalog.error && products.length === 0 && <p>No hay productos disponibles.</p>}
             <input
               aria-label="Buscar producto"
               placeholder="Buscar por nombre o código"
@@ -205,7 +201,7 @@ function Factura({ users, currentUser }: FacturaProps) {
         <article>
           <h2>Resumen de la factura</h2>
           <p>ID único de factura: Se asigna al generar</p>
-          <p>Fecha de emisión: {new Date().toLocaleDateString('es-CO')}</p>
+          <p>Fecha de emisión: {new Date().toLocaleDateString('es-CR')}</p>
           <div className="invoice-line">
             <span>Subtotal</span>
             <strong>{money(subtotal)}</strong>
@@ -215,7 +211,7 @@ function Factura({ users, currentUser }: FacturaProps) {
             <strong>{money(tax)}</strong>
           </div>
           <div className="invoice-total">
-            Total de la compra<strong>{money(total)} COP</strong>
+            Total de la compra<strong>{money(total)} CRC</strong>
           </div>
           <button
             className="invoice-primary"
@@ -234,7 +230,7 @@ function Factura({ users, currentUser }: FacturaProps) {
             <h2>Factura generada correctamente</h2>
             <p>{created.id}</p>
             <p>{created.clientName}</p>
-            <strong>Total: {money(created.total)} COP</strong>
+            <strong>Total: {money(created.total)} CRC</strong>
             <button className="invoice-primary" onClick={() => setCreated(null)}>
               Entendido
             </button>

@@ -1,3 +1,4 @@
+import { formatPrice as money } from '../../types/product'
 import { useState } from 'react'
 import type { AccountUser } from '../../types/account'
 import type { Invoice } from '../../types/invoice'
@@ -8,11 +9,7 @@ interface HistorialComprasProps {
   currentUser: AccountUser
 }
 
-function money(value: number) {
-  return value.toLocaleString('es-CO', {
-    style: 'currency', currency: 'COP', maximumFractionDigits: 0,
-  })
-}
+
 
 function HistorialCompras({ currentUser }: HistorialComprasProps) {
   const [query, setQuery] = useState('')
@@ -71,14 +68,14 @@ function HistorialCompras({ currentUser }: HistorialComprasProps) {
         </label>
       </article>
       <h2>Mis compras</h2>
-      <p>{filtered.length} facturas encontradas · Precios en COP</p>
+      <p>{filtered.length} facturas encontradas · Precios en CRC</p>
       {data.error && <p role="alert">{data.error}</p>}
       {!data.error && filtered.length === 0 && <article>No se encontraron compras.</article>}
       {filtered.map(invoice => (
         <article className="purchase-card" key={invoice.id}>
           <div>
             <h2>Factura {invoice.id}</h2>
-            <p>{new Date(invoice.date).toLocaleDateString('es-CO')} · {invoice.items.reduce((sum, item) => sum + item.quantity, 0)} unidades</p>
+            <p>{new Date(invoice.date).toLocaleDateString('es-CR')} · {invoice.items.reduce((sum, item) => sum + item.quantity, 0)} unidades</p>
             <div className="invoice-table">
               <table>
                 <thead><tr><th>Producto / Código</th><th>Cant.</th><th>Importe</th></tr></thead>
@@ -96,7 +93,7 @@ function HistorialCompras({ currentUser }: HistorialComprasProps) {
           </div>
           <div className="purchase-summary">
             <span>Total de la factura</span>
-            <strong>{money(invoice.total)} COP</strong>
+            <strong>{money(invoice.total)} CRC</strong>
             <p>Incluye {money(invoice.tax)} de impuesto (13%).</p>
             <button className="invoice-primary" onClick={() => setSelected(invoice)}>Ver factura →</button>
           </div>
@@ -106,7 +103,7 @@ function HistorialCompras({ currentUser }: HistorialComprasProps) {
         <div className="invoice-overlay" onClick={() => setSelected(null)}>
           <article className="purchase-detail" role="dialog" aria-modal="true" aria-label="Detalle de factura" onClick={event => event.stopPropagation()}>
             <h2>Factura {selected.id}</h2>
-            <p>{selected.clientName} · {new Date(selected.date).toLocaleDateString('es-CO')}</p>
+            <p>{selected.clientName} · {new Date(selected.date).toLocaleDateString('es-CR')}</p>
             {selected.items.map(item => (
               <div className="invoice-line" key={item.code}>
                 <span>{item.name} × {item.quantity}</span><span>{money(item.price * item.quantity)}</span>
@@ -114,7 +111,7 @@ function HistorialCompras({ currentUser }: HistorialComprasProps) {
             ))}
             <div className="invoice-line"><span>Subtotal</span><span>{money(selected.subtotal)}</span></div>
             <div className="invoice-line"><span>Impuesto (13%)</span><span>{money(selected.tax)}</span></div>
-            <div className="invoice-total">Total<strong>{money(selected.total)} COP</strong></div>
+            <div className="invoice-total">Total<strong>{money(selected.total)} CRC</strong></div>
             <button autoFocus className="invoice-primary" onClick={() => setSelected(null)} onKeyDown={event => { if (event.key === 'Escape') setSelected(null) }}>Cerrar</button>
           </article>
         </div>

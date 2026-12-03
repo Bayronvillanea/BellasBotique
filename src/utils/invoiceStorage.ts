@@ -1,5 +1,5 @@
 import type { Invoice } from '../types/invoice'
-export const INVOICE_STORAGE_KEY = 'bellasbotique-invoices-v1'
+export const INVOICE_STORAGE_KEY = 'bellasbotique-invoices-crc-v1'
 export function loadInvoices(): Invoice[] {
   const raw = localStorage.getItem(INVOICE_STORAGE_KEY)
   return raw ? JSON.parse(raw) as Invoice[] : []
