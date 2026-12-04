@@ -2,8 +2,8 @@ import { useState } from 'react'
 import './ShopPage.css'
 import './Catalogo.css'
 import { useProducts } from '../../hooks/useProducts'
-import { PRODUCT_CATEGORIES, formatPrice, getStockLevel } from '../../types/product'
-import type { Product, ShopView, StockLevel } from '../../types/product'
+import { PRODUCT_CATEGORIES, findVariant, formatPrice, getProductStockLevel, getStockLevel, pickDefaultVariant, pickVariantForColor } from '../../types/product'
+import type { Product, ShopView, StockLevel, VariantChoice } from '../../types/product'
 import { addToCart, updateProduct } from '../../utils/shopStorage'
 
 const PAGE_SIZE = 6
@@ -29,17 +29,18 @@ function normalize(text: string): string {
 function matchesAvailability(product: Product, filter: AvailabilityFilter): boolean {
   if (filter === 'all') return true
   if (filter === 'inactive') return product.status === 'Inactivo'
-  return product.status === 'Activo' && getStockLevel(product.stock) === filter
+  return product.status === 'Activo' && getProductStockLevel(product) === filter
 }
 
 function listText(values: string[]): string {
   return values.length > 0 ? values.join(' · ') : '—'
 }
 
-function stockText(product: Product): string {
-  const units = `${product.stock} ${product.stock === 1 ? 'unidad' : 'unidades'}`
+/** Texto de existencias; con variantes elegidas se pasa el stock de esa variante. */
+function stockText(product: Product, stock: number = product.stock): string {
+  const units = `${stock} ${stock === 1 ? 'unidad' : 'unidades'}`
   if (product.status === 'Inactivo') return `${units} · De baja`
-  const level = getStockLevel(product.stock)
+  const level = getStockLevel(stock)
   if (level === 'low') return `${units} · Stock bajo`
   if (level === 'out') return `${units} · Agotado`
   return units
@@ -67,16 +68,27 @@ interface ProductCardProps {
   onViewDetails: (product: Product) => void
   onEdit: (product: Product) => void
   onToggleStatus: (product: Product) => void
-  onAddToCart: (product: Product) => void
+  onAddToCart: (product: Product, variant?: VariantChoice) => void
 }
 
 function ProductCard({ product, canManage, onViewDetails, onEdit, onToggleStatus, onAddToCart }: ProductCardProps) {
+  const variants = product.variants ?? []
+  const [choice, setChoice] = useState<VariantChoice | null>(null)
+  // Variante elegida; los productos sin variantes guardadas se agregan como antes.
+  const current = variants.length > 0 ? (choice ? findVariant(variants, choice.color, choice.size) : undefined) ?? pickDefaultVariant(variants) : undefined
+  const colors = [...new Set(variants.map((variant) => variant.color))]
+  const sizeOptions = current ? variants.filter((variant) => variant.color === current.color) : []
+  const showColor = colors.some(Boolean)
+  const showSize = variants.some((variant) => Boolean(variant.size))
+
+  const stock = current ? current.stock : product.stock
   const inactive = product.status === 'Inactivo'
-  const soldOut = getStockLevel(product.stock) === 'out'
+  const soldOut = getStockLevel(stock) === 'out'
   const canAdd = !inactive && !soldOut
 
   let addLabel = canManage ? 'Agregar a venta' : 'Agregar al carrito'
   if (inactive) addLabel = 'Producto dado de baja'
+  else if (soldOut && current && product.stock > 0) addLabel = 'Variante agotada'
   else if (soldOut) addLabel = canManage ? 'Sin stock para venta' : 'Sin stock disponible'
 
   return (
@@ -89,10 +101,44 @@ function ProductCard({ product, canManage, onViewDetails, onEdit, onToggleStatus
       <p className="cat-code">Código: {product.code}</p>
       <div className="cat-price-row">
         <strong>{formatPrice(product.price)}</strong>
-        <span>{stockText(product)}</span>
+        <span>{stockText(product, stock)}</span>
       </div>
-      <p className="cat-meta">Tallas: {listText(product.sizes)}</p>
-      <p className="cat-meta">Colores: {listText(product.colors)}</p>
+      {current && (showColor || showSize) ? (
+        <div className="cat-variants">
+          {showColor && (
+            <label className="cat-variant-field">
+              <span>Color</span>
+              <select
+                value={current.color}
+                onChange={(event) => {
+                  const next = pickVariantForColor(variants, event.target.value)
+                  if (next) setChoice({ color: next.color, size: next.size })
+                }}
+              >
+                {colors.map((color) => {
+                  const out = variants.filter((variant) => variant.color === color).every((variant) => variant.stock <= 0)
+                  return <option key={color} value={color}>{`${color || '—'}${out ? ' (agotado)' : ''}`}</option>
+                })}
+              </select>
+            </label>
+          )}
+          {showSize && (
+            <label className="cat-variant-field">
+              <span>Talla</span>
+              <select value={current.size} onChange={(event) => setChoice({ color: current.color, size: event.target.value })}>
+                {sizeOptions.map((variant, index) => (
+                  <option key={`${variant.size}-${index}`} value={variant.size}>{`${variant.size || '—'}${variant.stock <= 0 ? ' (agotado)' : ''}`}</option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      ) : (
+        <>
+          <p className="cat-meta">Tallas: {listText(product.sizes)}</p>
+          <p className="cat-meta">Colores: {listText(product.colors)}</p>
+        </>
+      )}
       <div className="cat-actions">
         <button className="text-button" onClick={() => onViewDetails(product)}>Ver detalles</button>
         {canManage && <button className="text-button" onClick={() => onEdit(product)}>Editar</button>}
@@ -100,7 +146,7 @@ function ProductCard({ product, canManage, onViewDetails, onEdit, onToggleStatus
           <button className="text-button" onClick={() => onToggleStatus(product)}>{inactive ? 'Reactivar' : 'Dar de baja'}</button>
         )}
       </div>
-      <button className="button button-primary cat-add" disabled={!canAdd} onClick={() => onAddToCart(product)}>
+      <button className="button button-primary cat-add" disabled={!canAdd} onClick={() => onAddToCart(product, current ? { color: current.color, size: current.size } : undefined)}>
         {canAdd && <span aria-hidden="true">+</span>} {addLabel}
       </button>
     </article>
@@ -138,8 +184,8 @@ function Catalogo({ canManage, onNavigate }: CatalogoProps) {
     setPage(1)
   }
 
-  function handleAddToCart(product: Product) {
-    const added = addToCart(product)
+  function handleAddToCart(product: Product, variant?: VariantChoice) {
+    const added = addToCart(product, 1, variant)
     setNotice({ type: added.ok ? 'success' : 'error', message: added.message, showCartLink: added.ok })
   }
 

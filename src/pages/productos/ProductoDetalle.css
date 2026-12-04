@@ -34,6 +34,14 @@
 .det-chip-row ul { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .det-chip-row li { min-width: 42px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); font-size: 12px; line-height: 18px; text-align: center; }
 .det-chip-row .det-chip-empty { border-color: transparent; background: none; color: var(--muted); text-align: left; }
+/* Chips seleccionables de color y talla */
+.det-chip-row .det-chip-pick li { min-width: 0; padding: 0; border: 0; background: none; }
+.det-chip-btn { min-width: 42px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background: var(--soft); font: inherit; font-size: 12px; line-height: 18px; text-align: center; cursor: pointer; }
+.det-chip-btn:hover:not(:disabled) { border-color: var(--pink-dark); }
+.det-chip-btn:focus-visible { outline: 3px solid rgb(215 162 154 / 30%); outline-offset: 0; }
+.det-chip-btn.det-chip-selected { border-color: var(--det-brown); color: var(--white); background: var(--det-brown); }
+.det-chip-btn:disabled { color: var(--muted); text-decoration: line-through; cursor: not-allowed; opacity: .55; }
+
 .det-total { margin: 18px 0 0; font-size: 13px; font-weight: 700; }
 
 .det-quantity { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; }
@@ -63,6 +71,10 @@
 .det-table th:nth-child(1) { width: 30%; }
 .det-table th:nth-child(2) { width: 17%; }
 .det-table th:nth-child(3) { width: 20%; }
+.det-row-pick { cursor: pointer; }
+.det-row-pick:hover { background: #ebdcd6 !important; }
+.det-row-pick:focus-visible { outline: 2px solid var(--pink-dark); outline-offset: -2px; }
+.det-table tbody tr.det-row-selected { background: #ebdcd6; font-weight: 600; }
 .det-state { color: var(--det-brown); }
 .det-note { margin: 12px 0 0; color: #857b74; font-size: 12px; }
 

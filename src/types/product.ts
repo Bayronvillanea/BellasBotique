@@ -60,13 +60,24 @@ export function getStockLevel(stock: number): StockLevel {
   return 'sufficient'
 }
 
+/**
+ * Nivel de stock de un producto. Además del total, revisa cada variante: si alguna tiene de 1 a LOW_STOCK_LIMIT
+ * unidades el producto cuenta como "stock bajo" aunque la suma de todas las variantes sea mayor.
+ * Solo es "agotado" cuando no queda ninguna unidad en total.
+ */
+export function getProductStockLevel(product: Pick<Product, 'stock' | 'variants'>): StockLevel {
+  const level = getStockLevel(product.stock)
+  if (level !== 'sufficient') return level
+  return product.variants?.some((variant) => getStockLevel(variant.stock) === 'low') ? 'low' : 'sufficient'
+}
+
 /** Resume el inventario de los productos activos. */
 export function summarizeInventory(products: Product[]): InventorySummary {
   const summary: InventorySummary = { total: 0, sufficient: 0, low: 0, out: 0, available: 0 }
 
   for (const product of products) {
     if (product.status !== 'Activo') continue
-    const level = getStockLevel(product.stock)
+    const level = getProductStockLevel(product)
     summary.total += 1
     if (level === 'sufficient') summary.sufficient += 1
     else if (level === 'low') summary.low += 1
@@ -88,4 +99,25 @@ export function parseAmount(text: string): number | null {
   if (/^\d+$/.test(value)) return Number(value)
   if (/^\d{1,3}([.,\s]\d{3})+$/.test(value)) return Number(value.replace(/[.,\s]/g, ''))
   return null
+}
+
+/** Variante (color + talla) elegida por quien compra o vende. */
+export interface VariantChoice {
+  color: string
+  size: string
+}
+
+export function findVariant(variants: ProductVariant[], color: string, size: string): ProductVariant | undefined {
+  return variants.find((variant) => variant.color === color && variant.size === size)
+}
+
+/** Primera variante con stock; si todas están agotadas, la primera de la lista. */
+export function pickDefaultVariant(variants: ProductVariant[]): ProductVariant | undefined {
+  return variants.find((variant) => variant.stock > 0) ?? variants[0]
+}
+
+/** Al cambiar de color: la primera talla de ese color que tenga stock (o la primera si no hay). */
+export function pickVariantForColor(variants: ProductVariant[], color: string): ProductVariant | undefined {
+  const ofColor = variants.filter((variant) => variant.color === color)
+  return ofColor.find((variant) => variant.stock > 0) ?? ofColor[0]
 }

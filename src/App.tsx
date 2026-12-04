@@ -2,7 +2,6 @@ import Soporte from './pages/soporte/Soporte'
 import Reportes from './pages/facturacion/Reportes'
 import HistorialVentas from './pages/facturacion/HistorialVentas'
 import HistorialCompras from './pages/facturacion/HistorialCompras'
-import Factura from './pages/facturacion/Factura'
 import { useEffect, useMemo, useState } from 'react'
 import './App.css'
 import Carrito from './pages/carrito/Carrito'
@@ -52,7 +51,6 @@ const accountViewLabels: Partial<Record<AppView, string>> = {
   personal: 'Información personal',
   purchases: 'Historial de compras',
   support: 'Soporte al cliente',
-  invoice: 'Facturas digitales',
   sales: 'Historial de ventas',
   reports: 'Reportes administrativos',
 }
@@ -167,7 +165,6 @@ function App() {
     if (nextView === 'purchases' && currentUser?.role !== 'Lector') return
     if (nextView === 'reports' && currentUser?.role === 'Lector') return
     if (nextView === 'sales' && currentUser?.role === 'Lector') return
-    if (nextView === 'invoice' && currentUser?.role === 'Lector') return
     if (nextView === 'users' && currentUser?.role !== 'Administrador') return
     if (staffViews.includes(nextView) && !isStaff) return
     setMobileMenuOpen(false)
@@ -247,6 +244,26 @@ function App() {
     return null
   }
 
+  function createClient(input: NewAccountInput): { user: AccountUser | null; error: string | null } {
+    if (account.users.some((user) => user.email.toLowerCase() === input.email.toLowerCase())) {
+      return { user: null, error: 'Ya existe una cuenta con ese correo electrónico.' }
+    }
+    const newUser: AccountUser = {
+      ...input,
+      id: createAccountId(),
+      phone: '',
+      department: '',
+      jobTitle: '',
+      country: 'Colombia',
+      role: 'Lector',
+      status: 'Activo',
+      joinedAt: new Date().toISOString(),
+      lastAccess: 'Sin acceso',
+    }
+    setAccount((state) => ({ ...state, users: [...state.users, newUser] }))
+    return { user: newUser, error: null }
+  }
+
   function updateUser(userId: string, values: Partial<AccountUser>): string | null {
     if (userId === activeUserId && values.status && values.status !== 'Activo') {
       return 'No puedes desactivar tu propia cuenta mientras tienes una sesión activa.'
@@ -315,7 +332,6 @@ function App() {
     (view === 'purchases' && !isClient) ||
     (view === 'reports' && isClient) ||
     (view === 'sales' && isClient) ||
-    (view === 'invoice' && isClient) ||
     (view === 'users' && currentUser.role !== 'Administrador') ||
     (staffViews.includes(view) && !isStaff)
   const activeView: AppView = blockedView ? 'profile' : view
@@ -330,7 +346,6 @@ function App() {
           { view: 'support' as const, label: 'Soporte al cliente' },
         ]
       : [
-          { view: 'invoice' as const, label: 'Facturas digitales' },
           { view: 'sales' as const, label: 'Historial de ventas' },
           { view: 'reports' as const, label: 'Reportes administrativos' },
         ]),
@@ -398,15 +413,13 @@ function App() {
         {activeView === 'purchases' && isClient && <HistorialCompras currentUser={currentUser} />}
         {activeView === 'reports' && !isClient && <Reportes />}
         {activeView === 'sales' && !isClient && <HistorialVentas currentUser={currentUser} />}
-        {activeView === 'invoice' && <Factura users={account.users} currentUser={currentUser} />}
         {activeView === 'profile' && <Perfil user={currentUser} onNavigate={navigate} />}
         {activeView === 'users' && currentUser.role === 'Administrador' && <Usuarios users={account.users} currentUserId={currentUser.id} onCreate={createUser} onUpdate={updateUser} onDelete={deleteUser} />}
         {activeView === 'dashboard' && <Dashboard onNavigate={navigate} />}
         {activeView === 'catalog' && <Catalogo canManage={isStaff} onNavigate={navigate} />}
         {activeView === 'product-detail' && <ProductoDetalle productId={selectedProductId} canManage={isStaff} onNavigate={navigate} />}
         {(activeView === 'sale' || activeView === 'cart') && <Carrito canManage={isStaff} onNavigate={navigate} />}
-        {activeView === 'payment' && <Pagos canManage={isStaff} onNavigate={navigate} />}
-        {activeView === 'product-new' && <RegistrarProducto key={selectedProductId ?? 'new'} productId={selectedProductId} onNavigate={navigate} />}
+        {activeView === 'payment' && <Pagos canManage={isStaff} currentUser={currentUser} clients={account.users} onCreateClient={createClient} onNavigate={navigate} />}        {activeView === 'product-new' && <RegistrarProducto key={selectedProductId ?? 'new'} productId={selectedProductId} onNavigate={navigate} />}
         {activeView === 'personal' && <InformacionPersonal user={currentUser} onSave={updatePersonal} onPasswordChange={changePassword} onCancel={() => navigate('profile')} />}
       </section>
     </main>

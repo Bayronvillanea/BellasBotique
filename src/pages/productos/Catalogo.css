@@ -34,6 +34,14 @@
 .cat-empty p { margin: 0; }
 .cat-empty .button { min-height: 40px; font-size: 12px; }
 
+/* Selector de variante (color y talla) en la tarjeta */
+.cat-variants { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.cat-variant-field { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.cat-variant-field > span { color: #857b74; font-size: 12px; line-height: 1.3; }
+.cat-variant-field select { width: 100%; height: 36px; padding: 0 32px 0 12px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background-color: var(--white); font: inherit; font-size: 12px; appearance: none; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23827974' stroke-width='1.5'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+.cat-variant-field select:focus-visible { border-color: var(--pink-dark); outline: 3px solid rgb(215 162 154 / 30%); outline-offset: 0; }
+.cat-variants + .cat-actions { margin-top: 12px; }
+
 /* Paginación */
 .cat-pagination { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; }
 .cat-page-info { color: #857b74; font-size: 12px; }

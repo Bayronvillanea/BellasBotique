@@ -1,12 +1,22 @@
 import './ShopPage.css'
 import './Dashboard.css'
-import { LOW_STOCK_LIMIT, summarizeInventory } from '../../types/product'
-import type { ShopView } from '../../types/product'
+import { variantLabel } from '../../types/cart'
+import { LOW_STOCK_LIMIT, getStockLevel, summarizeInventory } from '../../types/product'
+import type { Product, ShopView } from '../../types/product'
 import { useProducts } from '../../hooks/useProducts'
 
 interface DashboardProps {
-  onNavigate: (view: ShopView) => void
+  onNavigate: (view: ShopView, productId?: string) => void
 }
+
+/** Una variante (o un producto sin variantes) con stock bajo. */
+interface LowStockRow {
+  product: Product
+  label: string
+  stock: number
+}
+
+const MAX_LOW_ROWS = 10
 
 interface QuickLink {
   view: ShopView
@@ -29,10 +39,34 @@ function percentage(part: number, total: number): number {
   return total > 0 ? (part / total) * 100 : 0
 }
 
+/** Variantes con 1 a LOW_STOCK_LIMIT unidades de los productos activos, de menos a más unidades. */
+function getLowStockRows(products: Product[]): LowStockRow[] {
+  const rows: LowStockRow[] = []
+
+  for (const product of products) {
+    if (product.status !== 'Activo') continue
+    const variants = product.variants ?? []
+
+    if (variants.length === 0) {
+      if (getStockLevel(product.stock) === 'low') rows.push({ product, label: 'Sin variantes', stock: product.stock })
+      continue
+    }
+    for (const variant of variants) {
+      if (getStockLevel(variant.stock) === 'low') {
+        rows.push({ product, label: variantLabel(variant.color, variant.size) || 'Variante única', stock: variant.stock })
+      }
+    }
+  }
+
+  return rows.sort((a, b) => a.stock - b.stock || a.product.name.localeCompare(b.product.name))
+}
+
 function Dashboard({ onNavigate }: DashboardProps) {
   const [result] = useProducts()
   const summary = summarizeInventory(result.data)
   const needAttention = summary.low + summary.out
+  const lowRows = getLowStockRows(result.data)
+  const shownRows = lowRows.slice(0, MAX_LOW_ROWS)
 
   return (
     <div className="page-content shop-page shop-dashboard">
@@ -63,7 +97,7 @@ function Dashboard({ onNavigate }: DashboardProps) {
         <article className="dash-stat">
           <span>Stock bajo</span>
           <strong>{summary.low}</strong>
-          <small>Productos con 1 a {LOW_STOCK_LIMIT} unidades.</small>
+          <small>Productos con 1 a {LOW_STOCK_LIMIT} unidades, en total o en alguna variante.</small>
         </article>
         <article className="dash-stat">
           <span>Agotados</span>
@@ -108,6 +142,32 @@ function Dashboard({ onNavigate }: DashboardProps) {
           </button>
         </aside>
       </div>
+
+      {lowRows.length > 0 && (
+        <section className="panel dash-variants" aria-labelledby="dash-variants-title">
+          <h2 id="dash-variants-title">Variantes con stock bajo</h2>
+          <p>
+            {countLabel(lowRows.length, 'variante tiene', 'variantes tienen')} de 1 a {LOW_STOCK_LIMIT} unidades, aunque el producto tenga más en total.
+          </p>
+          <ul className="dash-variant-list">
+            {shownRows.map((row, index) => (
+              <li key={`${row.product.id}-${row.label}-${index}`}>
+                <div className="dash-variant-name">
+                  <strong>{row.product.name}</strong>
+                  <small>{row.product.code} · {row.label}</small>
+                </div>
+                <span className="dash-variant-units">{countLabel(row.stock, 'unidad', 'unidades')}</span>
+                <button className="text-button" onClick={() => onNavigate('product-detail', row.product.id)}>
+                  Ver producto <span aria-hidden="true">→</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {lowRows.length > shownRows.length && (
+            <small className="dash-note">Y {lowRows.length - shownRows.length} más. Revisa el resto en el catálogo.</small>
+          )}
+        </section>
+      )}
 
       <section aria-labelledby="dash-quick-title">
         <h2 className="dash-section-title" id="dash-quick-title">Accesos rápidos</h2>

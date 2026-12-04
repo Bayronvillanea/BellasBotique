@@ -261,12 +261,34 @@ export interface PurchaseInput {
   /** Solo para efectivo. */
   amountReceived?: number | undefined
   reference?: string | undefined
+  /** Cliente que compra (compras en línea). */
+  clientId?: string | undefined
+  clientName?: string | undefined
+  /** Personal que realiza la venta en tienda. */
+  sellerId?: string | undefined
+  sellerName?: string | undefined
+  clientEmail?: string | undefined
+  /** true para emitir una factura digital con la venta; exige clientId. */
+  digitalInvoice?: boolean | undefined
 }
 
 export interface PurchaseResult {
   ok: boolean
   message: string
   order?: Order
+}
+
+/** Siguiente número de factura digital del año: BB-FAC-AAAA-000001. */
+function nextInvoiceId(orders: Order[]): string {
+  const prefix = `BB-FAC-${new Date().getFullYear()}-`
+
+  let highest = 0
+  for (const id of orders.map((order) => order.invoiceId ?? '')) {
+    if (!id.startsWith(prefix)) continue
+    const number = Number(id.slice(prefix.length))
+    if (Number.isInteger(number) && number > highest) highest = number
+  }
+  return `${prefix}${String(highest + 1).padStart(6, '0')}`
 }
 
 /** Descuenta las unidades de las líneas de un producto: primero las de variante y luego las que no eligieron variante. */
@@ -304,6 +326,10 @@ export function completePurchase(input: PurchaseInput): PurchaseResult {
   if (orders.error) return { ok: false, message: orders.error }
   if (orders.data.some((order) => order.id === input.orderId)) {
     return { ok: false, message: 'Esta compra ya fue procesada.' }
+  }
+
+  if (input.digitalInvoice && !input.clientId) {
+    return { ok: false, message: 'La factura digital necesita un cliente.' }
   }
 
   const cart = loadCart()
@@ -362,6 +388,12 @@ export function completePurchase(input: PurchaseInput): PurchaseResult {
     amountReceived: input.method === 'Efectivo' ? input.amountReceived : undefined,
     change,
     reference: input.reference?.trim() ? input.reference.trim() : undefined,
+    clientId: input.clientId,
+    clientName: input.clientName,
+    sellerId: input.sellerId,
+    sellerName: input.sellerName,
+    clientEmail: input.clientEmail,
+    invoiceId: input.digitalInvoice ? nextInvoiceId(orders.data) : undefined,
   }
 
   const productsError = saveProducts(nextProducts)

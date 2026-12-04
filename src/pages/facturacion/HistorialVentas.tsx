@@ -1,42 +1,38 @@
 import { formatPrice as money } from '../../types/product'
 import { useState } from 'react'
 import type { AccountUser } from '../../types/account'
-import type { Invoice } from '../../types/invoice'
-import { loadInvoices } from '../../utils/invoiceStorage'
+import { entryTitle, loadSalesHistory } from '../../utils/salesHistory'
+import type { HistoryEntry } from '../../utils/salesHistory'
 import './HistorialCompras.css'
 
 interface HistorialVentasProps {
   currentUser: AccountUser
 }
 
-
-
 function HistorialVentas({ currentUser }: HistorialVentasProps) {
   const [query, setQuery] = useState('')
   const [period, setPeriod] = useState('all')
   const [order, setOrder] = useState('recent')
-  const [selected, setSelected] = useState<Invoice | null>(null)
+  const [selected, setSelected] = useState<HistoryEntry | null>(null)
+  // Ventas registradas (tienda y en línea) más las facturas digitales.
   const [data] = useState(() => {
-    try {
-      return { invoices: loadInvoices(), error: '' }
-    } catch {
-      return { invoices: [] as Invoice[], error: 'No se pudieron leer las facturas guardadas.' }
-    }
+    const history = loadSalesHistory()
+    return { entries: history.entries, error: history.error }
   })
 
-  const sales = data.invoices.filter(invoice => {
+  const sales = data.entries.filter(entry => {
     if (currentUser.role === 'Administrador') return true
-    return currentUser.role === 'Editor' && invoice.sellerId === currentUser.id
+    return currentUser.role === 'Editor' && entry.sellerId === currentUser.id
   })
   const search = query.trim().toLowerCase()
-  const filtered = sales.filter(invoice => {
-    const matchesSearch = invoice.id.toLowerCase().includes(search) ||
-      invoice.clientName.toLowerCase().includes(search) ||
-      invoice.items.some(item => `${item.name} ${item.code}`.toLowerCase().includes(search))
+  const filtered = sales.filter(entry => {
+    const matchesSearch = entry.id.toLowerCase().includes(search) ||
+      entry.clientName.toLowerCase().includes(search) ||
+      entry.items.some(item => `${item.name} ${item.code}`.toLowerCase().includes(search))
     if (!matchesSearch) return false
     if (period === 'all') return true
 
-    const date = new Date(invoice.date)
+    const date = new Date(entry.date)
     const now = new Date()
     if (period === 'month') {
       return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()
@@ -72,22 +68,24 @@ function HistorialVentas({ currentUser }: HistorialVentasProps) {
         </label>
       </article>
       <h2>{currentUser.role === 'Administrador' ? 'Todas las ventas' : 'Mis ventas'}</h2>
-      <p>{filtered.length} facturas encontradas · Precios en CRC</p>
+      <p>{filtered.length} {filtered.length === 1 ? 'registro encontrado' : 'registros encontrados'} · Precios en CRC</p>
       {data.error && <p role="alert">{data.error}</p>}
       {!data.error && filtered.length === 0 && <article>No se encontraron ventas.</article>}
-      {filtered.map(invoice => (
-        <article className="purchase-card" key={invoice.id}>
+      {filtered.map(entry => (
+        <article className="purchase-card" key={`${entry.kind}-${entry.id}`}>
           <div>
-            <h2>Factura {invoice.id}</h2>
-            <p>Cliente: {invoice.clientName}</p>
-            <p>{new Date(invoice.date).toLocaleDateString('es-CR')} · {invoice.items.reduce((sum, item) => sum + item.quantity, 0)} unidades</p>
+            <span className="purchase-kind">{entry.kind}</span>
+            <h2>{entryTitle(entry)} {entry.id}</h2>
+            <p>Cliente: {entry.clientName}</p>
+            {entry.sellerName && currentUser.role === 'Administrador' && <p>Vendedor: {entry.sellerName}</p>}
+            <p>{new Date(entry.date).toLocaleDateString('es-CR')} · {entry.items.reduce((sum, item) => sum + item.quantity, 0)} unidades{entry.paymentMethod ? ` · Pago: ${entry.paymentMethod}` : ''}</p>
             <div className="invoice-table">
               <table>
                 <thead><tr><th>Producto / Código</th><th>Cant.</th><th>Importe</th></tr></thead>
                 <tbody>
-                  {invoice.items.map(item => (
-                    <tr key={item.code}>
-                      <td>{item.name}<small>{item.code}</small></td>
+                  {entry.items.map((item, index) => (
+                    <tr key={`${item.code}-${index}`}>
+                      <td>{item.name}<small>{[item.code, item.detail].filter(Boolean).join(' · ')}</small></td>
                       <td>{item.quantity}</td>
                       <td>{money(item.price * item.quantity)}</td>
                     </tr>
@@ -97,21 +95,21 @@ function HistorialVentas({ currentUser }: HistorialVentasProps) {
             </div>
           </div>
           <div className="purchase-summary">
-            <span>Total de la factura</span>
-            <strong>{money(invoice.total)} CRC</strong>
-            <p>Incluye {money(invoice.tax)} de impuesto (13%).</p>
-            <button className="invoice-primary" onClick={() => setSelected(invoice)}>Ver factura →</button>
+            <span>Total</span>
+            <strong>{money(entry.total)} CRC</strong>
+            <p>Incluye {money(entry.tax)} de impuesto (13%).</p>
+            <button className="invoice-primary" onClick={() => setSelected(entry)}>Ver detalle →</button>
           </div>
         </article>
       ))}
       {selected && (
         <div className="invoice-overlay" onClick={() => setSelected(null)}>
-          <article className="purchase-detail" role="dialog" aria-modal="true" aria-label="Detalle de factura" onClick={event => event.stopPropagation()}>
-            <h2>Factura {selected.id}</h2>
+          <article className="purchase-detail" role="dialog" aria-modal="true" aria-label="Detalle" onClick={event => event.stopPropagation()}>
+            <h2>{entryTitle(selected)} {selected.id}</h2>
             <p>{selected.clientName} · {new Date(selected.date).toLocaleDateString('es-CR')}</p>
-            {selected.items.map(item => (
-              <div className="invoice-line" key={item.code}>
-                <span>{item.name} × {item.quantity}</span><span>{money(item.price * item.quantity)}</span>
+            {selected.items.map((item, index) => (
+              <div className="invoice-line" key={`${item.code}-${index}`}>
+                <span>{item.name}{item.detail ? ` (${item.detail})` : ''} × {item.quantity}</span><span>{money(item.price * item.quantity)}</span>
               </div>
             ))}
             <div className="invoice-line"><span>Subtotal</span><span>{money(selected.subtotal)}</span></div>

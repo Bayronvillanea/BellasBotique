@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import '../productos/ShopPage.css'
 import './Pagos.css'
 import { useProducts } from '../../hooks/useProducts'
+import type { AccountUser, NewAccountInput } from '../../types/account'
 import { calculateTotals, resolveCartLines, variantLabel } from '../../types/cart'
 import type { Order, PaymentMethod } from '../../types/cart'
 import { formatPrice, parseAmount } from '../../types/product'
@@ -11,6 +12,12 @@ import { completePurchase, createOrderId, loadCart, loadProducts } from '../../u
 interface PagosProps {
   /** true para el personal de la tienda (venta presencial); false para clientes. */
   canManage: boolean
+  /** Usuario con la sesión activa: queda registrado como vendedor (tienda) o como cliente (compra en línea). */
+  currentUser: AccountUser
+  /** Cuentas de la tienda; los clientes (rol Lector) se pueden elegir para la factura digital. */
+  clients: AccountUser[]
+  /** Crea una cuenta de cliente. Devuelve el usuario creado o el motivo del error. */
+  onCreateClient: (input: NewAccountInput) => { user: AccountUser | null; error: string | null }
   onNavigate: (view: ShopView) => void
 }
 
@@ -59,6 +66,132 @@ function Thumb({ product }: { product: Product | undefined }) {
   return <img className="pag-thumb" src={product.image} alt="" loading="lazy" onError={() => setFailed(true)} />
 }
 
+const MAX_CLIENT_RESULTS = 5
+
+function normalizeText(text: string): string {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
+
+function fullName(user: Pick<AccountUser, 'firstName' | 'lastName'>): string {
+  return `${user.firstName} ${user.lastName}`.trim()
+}
+
+/** Contraseña temporal para un cliente creado desde la venta. */
+function createTempPassword(): string {
+  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
+  const values = crypto.getRandomValues(new Uint32Array(8))
+  return `BB-${Array.from(values, (value) => chars.charAt(value % chars.length)).join('')}`
+}
+
+interface InvoiceClientPickerProps {
+  clients: AccountUser[]
+  selected: AccountUser | null
+  onSelect: (client: AccountUser | null) => void
+  onCreateClient: PagosProps['onCreateClient']
+}
+
+/** Buscador de clientes para la factura digital, con la opción de crear un cliente nuevo. */
+function InvoiceClientPicker({ clients, selected, onSelect, onCreateClient }: InvoiceClientPickerProps) {
+  const [query, setQuery] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [form, setForm] = useState({ firstName: '', lastName: '', email: '' })
+  const [formError, setFormError] = useState('')
+  const [tempPassword, setTempPassword] = useState('')
+
+  if (selected) {
+    return (
+      <div className="pag-invoice-body">
+        <div className="pag-client-selected">
+          <div><strong>{fullName(selected)}</strong><small>{selected.email}</small></div>
+          <button type="button" className="text-button" onClick={() => { onSelect(null); setTempPassword('') }}>Cambiar cliente</button>
+        </div>
+        {tempPassword && (
+          <p className="pag-client-note" role="status">
+            Cliente creado. Contraseña temporal: <strong>{tempPassword}</strong>. Entrégasela al cliente; podrá cambiarla en «Información personal».
+          </p>
+        )}
+        <p className="pag-client-note">La factura quedará en el historial de compras del cliente.</p>
+      </div>
+    )
+  }
+
+  const search = normalizeText(query.trim())
+  const matches = clients
+    .filter((client) => search === '' || normalizeText(`${fullName(client)} ${client.email}`).includes(search))
+    .sort((a, b) => fullName(a).localeCompare(fullName(b)))
+  const shown = matches.slice(0, MAX_CLIENT_RESULTS)
+
+  function handleCreate() {
+    const firstName = form.firstName.trim()
+    const lastName = form.lastName.trim()
+    const email = form.email.trim()
+    if (!firstName || !lastName) {
+      setFormError('Ingresa el nombre y el apellido del cliente.')
+      return
+    }
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      setFormError('Ingresa un correo electrónico válido.')
+      return
+    }
+
+    const password = createTempPassword()
+    const result = onCreateClient({ firstName, lastName, email, password })
+    if (!result.user) {
+      setFormError(result.error ?? 'No se pudo crear el cliente.')
+      return
+    }
+    onSelect(result.user)
+    setTempPassword(password)
+    setCreating(false)
+    setForm({ firstName: '', lastName: '', email: '' })
+    setFormError('')
+  }
+
+  return (
+    <div className="pag-invoice-body">
+      <label className="pag-client-search">Buscar cliente
+        <input type="search" autoComplete="off" placeholder="Nombre o correo electrónico" value={query} onChange={(event) => setQuery(event.target.value)} />
+      </label>
+
+      {shown.length > 0 ? (
+        <ul className="pag-client-list" aria-label="Clientes">
+          {shown.map((client) => (
+            <li key={client.id}>
+              <div><strong>{fullName(client)}</strong><small>{client.email}</small></div>
+              <button type="button" className="button button-outline" onClick={() => onSelect(client)}>Seleccionar</button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="pag-client-note">No se encontró ningún cliente con esa búsqueda.</p>
+      )}
+      {matches.length > shown.length && <p className="pag-client-note">Mostrando {shown.length} de {matches.length} clientes. Escribe para filtrar.</p>}
+
+      {!creating ? (
+        <button type="button" className="text-button pag-client-new" onClick={() => { setCreating(true); setFormError('') }}>+ Crear cliente nuevo</button>
+      ) : (
+        <fieldset className="pag-client-form">
+          <legend>Cliente nuevo</legend>
+          <label>Nombre
+            <input type="text" autoComplete="off" value={form.firstName} onChange={(event) => setForm({ ...form, firstName: event.target.value })} />
+          </label>
+          <label>Apellido
+            <input type="text" autoComplete="off" value={form.lastName} onChange={(event) => setForm({ ...form, lastName: event.target.value })} />
+          </label>
+          <label className="pag-client-wide">Correo electrónico
+            <input type="email" autoComplete="off" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
+          </label>
+          {formError && <p className="pag-client-error pag-client-wide" role="alert">{formError}</p>}
+          <div className="pag-client-actions pag-client-wide">
+            <button type="button" className="button button-outline" onClick={() => { setCreating(false); setFormError('') }}>Cancelar</button>
+            <button type="button" className="button button-primary" onClick={handleCreate}>Crear y seleccionar</button>
+          </div>
+        </fieldset>
+      )}
+    </div>
+  )
+}
+
 type StepState = 'done' | 'current' | 'pending'
 
 function Steps({ confirmed }: { confirmed: boolean }) {
@@ -81,7 +214,7 @@ function Steps({ confirmed }: { confirmed: boolean }) {
   )
 }
 
-function Pagos({ canManage, onNavigate }: PagosProps) {
+function Pagos({ canManage, currentUser, clients, onCreateClient, onNavigate }: PagosProps) {
   const [productsResult, setProductsResult] = useProducts()
   const [cart, setCart] = useState(loadCart)
   const methods = canManage ? staffMethods : clientMethods
@@ -92,6 +225,9 @@ function Pagos({ canManage, onNavigate }: PagosProps) {
   const [error, setError] = useState('')
   const [order, setOrder] = useState<Order | null>(null)
   const [orderId] = useState(createOrderId)
+  const [wantInvoice, setWantInvoice] = useState(false)
+  const [invoiceClient, setInvoiceClient] = useState<AccountUser | null>(null)
+  const clientOptions = clients.filter((user) => user.role === 'Lector' && user.status === 'Activo')
   const processing = useRef(false)
 
   const resolved = resolveCartLines(cart.data, productsResult.data)
@@ -138,7 +274,13 @@ function Pagos({ canManage, onNavigate }: PagosProps) {
       return
     }
 
+    if (canManage && wantInvoice && !invoiceClient) {
+      setError('Selecciona o crea un cliente para la factura digital.')
+      return
+    }
+
     processing.current = true
+    const userName = fullName(currentUser)
     const result = completePurchase({
       orderId,
       method,
@@ -146,6 +288,15 @@ function Pagos({ canManage, onNavigate }: PagosProps) {
       approved: cash ? true : approved,
       amountReceived: cash ? (receivedAmount ?? undefined) : undefined,
       reference: cash ? undefined : reference,
+      ...(canManage
+        ? {
+            sellerId: currentUser.id,
+            sellerName: userName,
+            ...(wantInvoice && invoiceClient
+              ? { clientId: invoiceClient.id, clientName: fullName(invoiceClient), clientEmail: invoiceClient.email, digitalInvoice: true }
+              : {}),
+          }
+        : { clientId: currentUser.id, clientName: userName }),
     })
 
     if (result.ok && result.order) {
@@ -199,6 +350,8 @@ function Pagos({ canManage, onNavigate }: PagosProps) {
               {order.amountReceived !== undefined && <div><dt>Monto recibido</dt><dd>{formatPrice(order.amountReceived)}</dd></div>}
               {order.change !== undefined && <div><dt>Vuelto entregado</dt><dd>{formatPrice(order.change)}</dd></div>}
               {order.reference && <div><dt>Referencia</dt><dd>{order.reference}</dd></div>}
+              {order.invoiceId && <div><dt>Factura digital</dt><dd>{order.invoiceId}</dd></div>}
+              {order.invoiceId && order.clientName && <div><dt>Cliente facturado</dt><dd>{order.clientName}</dd></div>}
             </dl>
             <div className="pag-confirm-actions">
               <button className="button button-primary" onClick={() => onNavigate(canManage ? 'sale' : 'catalog')}>{canManage ? 'Nueva venta' : 'Seguir comprando'}</button>
@@ -257,6 +410,23 @@ function Pagos({ canManage, onNavigate }: PagosProps) {
               )}
               <p className={`pag-status ${error ? 'pag-status-error' : ''}`} role={error ? 'alert' : 'status'}><span aria-hidden="true" />{status}</p>
             </div>
+
+            {canManage && (
+              <div className="pag-invoice">
+                <label className="pag-invoice-check">
+                  <input type="checkbox" checked={wantInvoice} onChange={(event) => { setWantInvoice(event.target.checked); setError('') }} />
+                  <span><strong>Factura digital</strong><small>Asocia la venta a un cliente para emitirle su factura.</small></span>
+                </label>
+                {wantInvoice && (
+                  <InvoiceClientPicker
+                    clients={clientOptions}
+                    selected={invoiceClient}
+                    onSelect={(client) => { setInvoiceClient(client); setError('') }}
+                    onCreateClient={onCreateClient}
+                  />
+                )}
+              </div>
+            )}
           </section>
         )}
 

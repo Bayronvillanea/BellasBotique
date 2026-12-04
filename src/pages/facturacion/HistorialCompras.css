@@ -3,6 +3,7 @@
 .purchase-card { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; }
 .purchase-card h2 { margin-bottom: 4px; }
 .purchase-card td small { display: block; color: var(--muted); }
+.purchase-kind { display: inline-block; margin-bottom: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: var(--soft); font-size: 12px; }
 .purchase-summary { border-left: 1px solid var(--line); padding-left: 18px; font-size: 13px; display: flex; flex-direction: column; justify-content: center; }
 .purchase-summary strong { font-size: 22px; margin-top: 8px; }
 .purchase-page .purchase-detail { max-height: 85vh; overflow-y: auto; }

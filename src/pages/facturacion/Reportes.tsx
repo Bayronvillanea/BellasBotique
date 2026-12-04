@@ -1,9 +1,8 @@
 import { useProducts } from '../../hooks/useProducts'
-import { getStockLevel } from '../../types/product'
+import { getProductStockLevel } from '../../types/product'
 import { formatPrice as money } from '../../types/product'
 import { useState } from 'react'
-import type { Invoice } from '../../types/invoice'
-import { loadInvoices } from '../../utils/invoiceStorage'
+import { loadSalesHistory } from '../../utils/salesHistory'
 import './Reportes.css'
 
 interface ProductReport {
@@ -20,12 +19,10 @@ function Reportes() {
   const [category, setCategory] = useState('')
   const categories = [...new Set([...catalog.data.map(product => product.category)])]
   const [period, setPeriod] = useState('month')
+  // Ventas registradas en tienda y en línea.
   const [data] = useState(() => {
-    try {
-      return { invoices: loadInvoices(), error: '' }
-    } catch {
-      return { invoices: [] as Invoice[], error: 'No se pudieron leer las facturas.' }
-    }
+    const history = loadSalesHistory()
+    return { invoices: history.entries, error: history.error }
   })
   const now = new Date()
   const periodInvoices = data.invoices.filter(invoice => {
@@ -34,7 +31,7 @@ function Reportes() {
     if (period === 'today') return date.toDateString() === now.toDateString()
     return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()
   })
-  const invoices = periodInvoices.map(invoice => ({ ...invoice, items: invoice.items.filter(item => !category || (item.category || catalog.data.find(product => product.code === item.code)?.category) === category) })).filter(invoice => invoice.items.length > 0)
+  const invoices = periodInvoices.map(invoice => ({ ...invoice, items: invoice.items.filter(item => !category || catalog.data.find(product => product.code === item.code)?.category === category) })).filter(invoice => invoice.items.length > 0)
   const products: ProductReport[] = []
   for (const invoice of invoices) {
     for (const item of invoice.items) {
@@ -53,13 +50,13 @@ function Reportes() {
     const subtotal = invoice.items.reduce((amount, item) => amount + item.price * item.quantity, 0)
     return sum + subtotal + Math.round(subtotal * 0.13)
   }, 0)
-  const lowStock = catalog.data.filter(product => product.status === 'Activo' && getStockLevel(product.stock) !== 'sufficient' && (!category || product.category === category))
+  const lowStock = catalog.data.filter(product => product.status === 'Activo' && getProductStockLevel(product) !== 'sufficient' && (!category || product.category === category))
   const units = products.reduce((sum, product) => sum + product.quantity, 0)
 
   function exportReport() {
     const rows = [
       ['Periodo', period], ['Categoría', category || 'Todas'],
-      ['Facturas', invoices.length], ['Total facturado CRC', total], ['Unidades', units],
+      ['Ventas', invoices.length], ['Total vendido CRC', total], ['Unidades', units],
       ['Código', 'Producto', 'Unidades', 'Subtotal CRC'],
       ...products.map(product => [product.code, product.name, product.quantity, product.amount]),
       ['Inventario bajo o agotado'], ['Código', 'Producto', 'Existencias'],
@@ -100,8 +97,8 @@ function Reportes() {
         <button className="invoice-primary" disabled={!!data.error || !!catalog.error} onClick={exportReport}>Exportar CSV</button>
       </article>
       <div className="report-metrics">
-        <article><p>Total facturado (CRC)</p><h2>{money(total)}</h2></article>
-        <article><p>{category ? "Facturas con la categoría" : "Facturas emitidas"}</p><h2>{invoices.length}</h2></article>
+        <article><p>Total vendido (CRC)</p><h2>{money(total)}</h2></article>
+        <article><p>{category ? "Ventas con la categoría" : "Ventas registradas"}</p><h2>{invoices.length}</h2></article>
         <article><p>Unidades vendidas</p><h2>{units}</h2></article>
       </div>
       <article>

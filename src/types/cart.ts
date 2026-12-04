@@ -36,6 +36,16 @@ export interface Order {
   amountReceived?: number | undefined
   change?: number | undefined
   reference?: string | undefined
+  /** Quién compró (cuenta del cliente). Vacío en ventas de tienda sin cliente y en compras guardadas antes de este campo. */
+  clientId?: string | undefined
+  clientName?: string | undefined
+  /** Quién vendió (personal de la tienda). Vacío en compras en línea. */
+  sellerId?: string | undefined
+  sellerName?: string | undefined
+  /** Correo del cliente al que se le emitió la factura digital. */
+  clientEmail?: string | undefined
+  /** Número de la factura digital, si la venta se facturó a un cliente. Por ejemplo BB-FAC-2026-000001. */
+  invoiceId?: string | undefined
 }
 
 export interface CartTotals {
